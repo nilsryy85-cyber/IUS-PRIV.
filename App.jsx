@@ -63,7 +63,7 @@ export default function App() {
 
     const progressTrigger = ScrollTrigger.create({
       start: 0, end: 'max',
-      onUpdate: self => { progress.current.current = self.progress },
+      onUpdate: self => { progress.current.current = self.progress; document.documentElement.style.setProperty('--scroll-progress', self.progress) },
     })
     triggers.push(progressTrigger)
 
