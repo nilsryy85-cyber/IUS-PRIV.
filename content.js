@@ -1,5 +1,5 @@
 export const sections = [
-  { id: 'accueil', titre: 'IUS PRIV.', menu: 'Accueil', texte: 'Le média juridique qui accompagne les structures du droit dans leur communication.' },
+  { id: 'accueil', titre: 'IUS PRIV.', menu: 'Accueil', texte: 'Le média du droit' },
   { id: 'qui', titre: 'Qui sommes-nous ?', texte: 'IUS PRIV. est un média juridique qui met la communication au service des acteurs du droit.' },
   { id: 'domaines', titre: 'Nos domaines d’intervention', liste: ['Stratégie éditoriale', 'Création de contenus', 'Réseaux sociaux', 'Visibilité des événements'] },
   { id: 'vision', titre: 'Notre vision et nos ambitions', texte: 'Rendre le travail des structures juridiques plus lisible et mieux connu. [Ambitions à préciser]' },
