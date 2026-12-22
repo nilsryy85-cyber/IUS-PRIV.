@@ -1,330 +1,160 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import {
-  ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays,
-  Check, ChevronDown, Clock3, FileText, Globe2, Mail, MapPin, Menu, PenTool,
-  Share2, Sparkles, X, Scale, Send, Copy, Layers3
-} from 'lucide-react'
-import Scene from './Scene.jsx'
+import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, Copy, Mail, MapPin, Menu, X, Sparkles, Layers3, Camera, Scale, Globe2, Play, MoveUpRight } from 'lucide-react'
 import { sections } from './content.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const domainItems = [
-  { number: '01', title: 'Stratégie éditoriale', detail: 'Structurer les prises de parole et donner une direction claire aux contenus.', icon: PenTool },
-  { number: '02', title: 'Création de contenus', detail: 'Concevoir des contenus adaptés aux sujets, aux publics et aux objectifs.', icon: FileText },
-  { number: '03', title: 'Communication digitale et réseaux sociaux', detail: 'Organiser une présence cohérente et régulière sur les plateformes numériques et sociales.', icon: Share2 },
-  { number: '04', title: 'Couverture médiatique des événements', detail: 'Mettre en lumière les événements et les temps forts des acteurs du droit.', icon: CalendarDays },
+const images = {
+  hero: 'https://images.unsplash.com/photo-1505664194779-8beaceb93744?auto=format&fit=crop&w=2400&q=88',
+  about: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1800&q=85',
+  editorial: 'https://images.unsplash.com/photo-1455390582262-044c9575b181?auto=format&fit=crop&w=1600&q=85',
+  creation: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=85',
+  digital: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=85',
+  event: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=1600&q=85',
+  vision: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2000&q=85',
+  why: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2000&q=85',
+  offer: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=2000&q=85',
+  contact: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2000&q=85'
+}
+
+const domains = [
+  { title:'Stratégie éditoriale', detail:'Définir une ligne, structurer les messages et construire une parole identifiable.', image:images.editorial, icon:Camera },
+  { title:'Création de contenus', detail:'Donner forme aux idées à travers des contenus éditoriaux et visuels exigeants.', image:images.creation, icon:Layers3 },
+  { title:'Communication digitale et réseaux sociaux', detail:'Déployer une présence numérique cohérente, pensée pour ses publics.', image:images.digital, icon:Globe2 },
+  { title:'Couverture médiatique des événements', detail:'Faire rayonner les rencontres, initiatives et temps forts du monde juridique.', image:images.event, icon:Sparkles }
 ]
-
-const reveal = '[data-reveal]'
-const cleanText = (value = '') => value.startsWith('[') ? '' : value.replace(/\s*\[[^\]]*\]/g, '').trim()
-
-function Eyebrow({ children, number }) {
-  return <p className="eyebrow"><span>{number}</span>{children}</p>
-}
-
-function SectionIntro({ number, eyebrow, title, text }) {
-  return <div className="section-intro">
-    <Eyebrow number={number}>{eyebrow}</Eyebrow>
-    <h2 data-reveal>{title}</h2>
-    {text && <p data-reveal>{text}</p>}
-  </div>
-}
+const clean = (s='') => s.startsWith('[') ? '' : s.replace(/\s*\[[^\]]*\]/g,'').trim()
+function Kicker({ n, children }) { return <div className="kicker"><span>{n}</span><i />{children}</div> }
+function Photo({ src, alt='', className='' }) { return <div className={'photo-frame '+className}><img src={src} alt={alt} loading="lazy" /><span className="photo-shade" /></div> }
 
 export default function App() {
-  const progress = useRef({ current: 0 })
-  const transitionRef = useRef(null)
-  const heroRef = useRef(null)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [tourStarted, setTourStarted] = useState(false)
-  const [selectedServices, setSelectedServices] = useState(['Stratégie éditoriale', 'Création de contenus'])
-  const [frequency, setFrequency] = useState('À définir ensemble')
-  const [duration, setDuration] = useState('À définir ensemble')
-  const [summaryVisible, setSummaryVisible] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [activeSection, setActiveSection] = useState(0)
+  const [hero, about, domainSection, vision, why, offer, customize, partners, contact] = sections
+  const [menuOpen,setMenuOpen] = useState(false)
+  const [tourStarted,setTourStarted] = useState(false)
+  const [services,setServices] = useState([domains[0].title,domains[1].title])
+  const [frequency,setFrequency] = useState('À définir ensemble')
+  const [duration,setDuration] = useState('À définir ensemble')
+  const [summaryVisible,setSummaryVisible] = useState(false)
+  const [copied,setCopied] = useState(false)
+  const [active,setActive] = useState(0)
+  const curtain=useRef(null)
+  const summary=useMemo(()=>['PROJET DE PARTENARIAT — IUS PRIV.','','Services : '+(services.join(', ')||'À définir'),'Rythme : '+frequency,'Durée : '+duration,'','Première base de discussion, sans engagement.'].join('\n'),[services,frequency,duration])
 
-  const summary = useMemo(() => [
-    'PROJET DE PARTENARIAT — IUS PRIV.',
-    '',
-    'Services souhaités : ' + (selectedServices.length ? selectedServices.join(', ') : 'À définir'),
-    'Rythme : ' + frequency,
-    'Durée : ' + duration,
-    '',
-    'Ces éléments constituent une première base de discussion, sans engagement.'
-  ].join('\n'), [selectedServices, frequency, duration])
-
-  useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const triggers = []
-    const animations = []
-
-    const progressTrigger = ScrollTrigger.create({
-      start: 0, end: 'max',
-      onUpdate: self => { progress.current.current = self.progress; document.documentElement.style.setProperty('--scroll-progress', self.progress) },
-    })
-    triggers.push(progressTrigger)
-
-    sections.forEach((section, index) => {
-      const node = document.getElementById(section.id)
-      if (!node) return
-      const activeTrigger = ScrollTrigger.create({
-        trigger: node, start: 'top center', end: 'bottom center',
-        onEnter: () => setActiveSection(index),
-        onEnterBack: () => setActiveSection(index),
+  useEffect(()=>{
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const ctx=gsap.context(()=>{
+      gsap.utils.toArray('.cinema-section').forEach((section,index)=>{
+        ScrollTrigger.create({trigger:section,start:'top center',end:'bottom center',onEnter:()=>setActive(index),onEnterBack:()=>setActive(index)})
+        const image=section.querySelector('.photo-frame img')
+        if(image && !reduce) gsap.fromTo(image,{scale:1.16,yPercent:-4},{scale:1,yPercent:4,ease:'none',scrollTrigger:{trigger:section,start:'top bottom',end:'bottom top',scrub:1}})
+        if(!reduce) gsap.fromTo(section.querySelectorAll('[data-reveal]'),{y:45,autoAlpha:0},{y:0,autoAlpha:1,duration:1,stagger:.1,ease:'power3.out',scrollTrigger:{trigger:section,start:'top 72%',once:true}})
       })
-      triggers.push(activeTrigger)
-      if (!reduce) {
-        const items = node.querySelectorAll(reveal)
-        if (items.length) {
-          const tween = gsap.fromTo(items,
-            { y: 48, autoAlpha: 0, filter: 'blur(5px)' },
-            { y: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 1,
-              stagger: 0.11, ease: 'power3.out',
-              scrollTrigger: { trigger: node, start: 'top 72%', once: true } }
-          )
-          animations.push(tween)
-          if (tween.scrollTrigger) triggers.push(tween.scrollTrigger)
-        }
-      }
+      if(!reduce) gsap.to('.hero-image img',{scale:1.08,ease:'none',scrollTrigger:{trigger:'#accueil',start:'top top',end:'bottom top',scrub:1}})
+      ScrollTrigger.create({start:0,end:'max',onUpdate:s=>document.documentElement.style.setProperty('--progress',s.progress)})
     })
+    return ()=>ctx.revert()
+  },[])
 
-    if (!reduce) {
-      gsap.to('.hero-ambient', {
-        yPercent: 18, ease: 'none',
-        scrollTrigger: { trigger: '#accueil', start: 'top top', end: 'bottom top', scrub: true }
-      })
-      const heroParallax = ScrollTrigger.getAll().find(t => t.vars.trigger === '#accueil')
-      if (heroParallax) triggers.push(heroParallax)
-    }
-
-    return () => {
-      animations.forEach(a => a.kill())
-      triggers.forEach(t => t.kill())
-      gsap.killTweensOf('.hero-ambient')
-    }
-  }, [])
-
-  const startTour = () => {
-    if (tourStarted) return
+  const startTour=()=>{
+    if(tourStarted)return
     setTourStarted(true)
-    const target = document.getElementById('qui')
-    const curtain = transitionRef.current
-    if (!target || !curtain) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      target.scrollIntoView()
-      return
-    }
-    gsap.timeline({
-      onComplete: () => {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        gsap.to(curtain, { autoAlpha: 0, duration: .8, delay: .4,
-          onComplete: () => gsap.set(curtain, { clearProps: 'all' }) })
-      }
-    })
-      .set(curtain, { autoAlpha: 1, clipPath: 'circle(0% at 50% 50%)' })
-      .to(curtain, { clipPath: 'circle(150% at 50% 50%)', duration: 1, ease: 'power3.inOut' })
-      .to(heroRef.current, { y: -35, autoAlpha: 0, scale: .96, duration: .65 }, 0)
+    const next=document.getElementById('qui')
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){next?.scrollIntoView();return}
+    gsap.timeline({onComplete:()=>next?.scrollIntoView({behavior:'smooth'})})
+      .set(curtain.current,{autoAlpha:1,clipPath:'circle(0% at 50% 50%)'})
+      .to(curtain.current,{clipPath:'circle(150% at 50% 50%)',duration:1.1,ease:'power3.inOut'})
+      .to(curtain.current,{autoAlpha:0,duration:.5,delay:.1})
   }
+  const goTo=id=>{setMenuOpen(false);document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
+  const toggle=name=>{setServices(s=>s.includes(name)?s.filter(x=>x!==name):[...s,name]);setSummaryVisible(false)}
+  const copy=async()=>{try{await navigator.clipboard.writeText(summary);setCopied(true);setTimeout(()=>setCopied(false),1800)}catch{setCopied(false)}}
 
-  const toggleService = name => {
-    setSelectedServices(current => current.includes(name)
-      ? current.filter(item => item !== name) : [...current, name])
-    setSummaryVisible(false)
-  }
-
-  const copySummary = async () => {
-    try {
-      await navigator.clipboard.writeText(summary)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2200)
-    } catch {
-      setCopied(false)
-    }
-  }
-
-  const goTo = id => {
-    setMenuOpen(false)
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-  }
-
-  const [hero, about, domains, vision, why, offer, customize, partners, contact] = sections
-
-  return <>
-    <div className="scene-backdrop" aria-hidden="true"><Scene progress={progress.current} /></div>
-    <div className="ambient-grain" aria-hidden="true" />
-    <div className="reading-progress" style={{ transform: 'scaleX(var(--scroll-progress, 0))' }} aria-hidden="true" />
-    <div ref={transitionRef} className="visit-transition" aria-hidden="true"><span>LE VOYAGE COMMENCE</span></div>
-
-    <header className="site-header">
-      <a href="#accueil" className="brand-mark" onClick={() => setMenuOpen(false)}>
-        <span className="brand-symbol">I<span>.</span>P</span>
-        <span className="brand-name">IUS PRIV.<small>LE MÉDIA JURIDIQUE</small></span>
-      </a>
-      <button className="menu-toggle" onClick={() => setMenuOpen(v => !v)} aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen}>
-        {menuOpen ? <X /> : <Menu />}<span>{menuOpen ? 'FERMER' : 'MENU'}</span>
-      </button>
+  return <div className="site-shell">
+    <div className="progress-line" />
+    <div ref={curtain} className="transition-curtain"><span>IUS PRIV. <b>—</b> LE MÉDIA DU DROIT</span></div>
+    <header className="topbar">
+      <a className="wordmark" href="#accueil"><span>IUS<span className="gold">.</span>PRIV</span><small>LE MÉDIA DU DROIT</small></a>
+      <div className="topbar-right"><span className="topbar-index">YAOUNDÉ · CAMEROUN</span><button className="menu-button" onClick={()=>setMenuOpen(v=>!v)} aria-label="Ouvrir le menu">{menuOpen?<X/>:<Menu/>}<span>{menuOpen?'FERMER':'EXPLORER'}</span></button></div>
     </header>
-
-    <div className={`menu-overlay ${menuOpen ? 'is-open' : ''}`} aria-hidden={!menuOpen}>
-      <nav className="menu-content">
-        {sections.map((s, i) => <button key={s.id} onClick={() => goTo(s.id)}>
-          <span>0{i + 1}</span>{s.menu || s.titre}<ArrowUpRight size={18} />
-        </button>)}
-      </nav>
-      <p className="menu-foot">IUS PRIV. — LE DROIT, AUTREMENT VISIBLE.</p>
+    <div className={'menu-screen '+(menuOpen?'open':'')} aria-hidden={!menuOpen}>
+      <div className="menu-screen-inner"><Kicker n="NAVIGATION">PARCOURIR LE SITE</Kicker>{sections.map((s,i)=><button key={s.id} onClick={()=>goTo(s.id)}><span>0{i+1}</span>{s.menu||s.titre}<ArrowUpRight/></button>)}</div>
+      <span className="menu-signature">IUS PRIV. — LE MÉDIA DU DROIT</span>
     </div>
 
     <main>
-      <section id="accueil" className="hero-section">
-        <div className="hero-ambient" aria-hidden="true">
-          <div className="hero-halo" /><div className="hero-orbit orbit-a" /><div className="hero-orbit orbit-b" />
+      <section id="accueil" className="cinema-section hero">
+        <Photo src={images.hero} alt="Architecture monumentale et colonnes d'un palais de justice" className="hero-image"/>
+        <div className="hero-vignette"/>
+        <div className="hero-copy">
+          <Kicker n="01 / 09">DROIT · MÉDIAS · NOUVELLES PERSPECTIVES</Kicker>
+          <h1><span>Le droit</span><em>en mouvement.</em></h1>
+          <p>{clean(hero.texte)}. La communication au service des acteurs du droit.</p>
+          <button className="gold-button" onClick={startTour}><span>Commencer la visite</span><ArrowDownRight/></button>
         </div>
-        <div ref={heroRef} className="hero-content">
-          <Eyebrow number="01 / 09">LE DROIT · LA COMMUNICATION · L’INFLUENCE</Eyebrow>
-          <h1>{hero.titre.replace(/\.$/, '')}<span className="hero-period">.</span></h1>
-          <p className="hero-lead">{cleanText(hero.texte)}</p>
-          <button className="primary-action" onClick={startTour}>
-            <span>Commencer la visite</span><ArrowDownRight size={19} />
-          </button>
-        </div>
-        <div className="hero-side-note">UNE NOUVELLE PERSPECTIVE<br />SUR LA COMMUNICATION JURIDIQUE</div>
-        <div className="hero-bottom"><span>FAITES DÉFILER POUR EXPLORER</span><div className="scroll-line"><i /></div><span>01 — 09</span></div>
+        <div className="hero-caption"><span>UNE AUTRE FAÇON DE FAIRE CONNAÎTRE LE DROIT</span><span>01 — 09</span></div>
+        <div className="hero-scroll"><span>SCROLL TO DISCOVER</span><i/></div>
       </section>
 
-      <section id="qui" className="about-section content-section">
-        <div className="about-layout">
-          <div className="about-visual" data-reveal>
-            <div className="about-glow" /><div className="about-orbit about-orbit-one" /><div className="about-orbit about-orbit-two" />
-            <div className="about-monogram">I<span>.</span>P</div>
-            <div className="about-visual-caption">DROIT · MÉDIAS · STRATÉGIE</div><div className="about-index">02 / 09</div>
-          </div>
-          <div className="about-copy">
-            <Eyebrow number="02 / 09">À PROPOS DE NOUS</Eyebrow>
-            <h2 data-reveal>{about.titre}</h2>
-            <p className="large-copy" data-reveal>{cleanText(about.texte)}</p>
-            <div className="gold-rule" data-reveal />
-            <p className="signature" data-reveal>IUS PRIV. <span>—</span> Le média juridique.</p>
-          </div>
+      <section id="qui" className="cinema-section about">
+        <Photo src={images.about} alt="Bibliothèque juridique aux rayonnages monumentaux" className="about-photo"/>
+        <div className="about-overlay"/>
+        <div className="about-copy content-width">
+          <Kicker n="02 / 09">QUI SOMMES-NOUS ?</Kicker>
+          <h2 data-reveal>Le droit mérite<br/><em>d'être vu.</em></h2>
+          <p data-reveal>{clean(about.texte)}</p>
+          <div className="signature-line" data-reveal><span>IUS PRIV.</span><i/> <small>LE MÉDIA DU DROIT</small></div>
         </div>
+        <span className="vertical-caption">CULTURE · SAVOIR · TRANSMISSION</span>
       </section>
 
-      <section id="domaines" className="domains-section content-section">
-        <SectionIntro number="03 / 09" eyebrow="NOS EXPERTISES" title={domains.titre} text="Des leviers complémentaires pour construire une communication claire, cohérente et visible." />
-        <div className="domain-grid">
-          {domainItems.map(item => {
-            const Icon = item.icon
-            return <article className="domain-card" key={item.number} data-reveal>
-              <div className="card-topline"><span>{item.number}</span><Icon size={24} strokeWidth={1.3} /></div>
-              <h3>{item.title}</h3><p>{item.detail}</p>
-              <div className="card-bottom"><span>EXPLORER LE DOMAINE</span><ArrowUpRight size={18} /></div>
-            </article>
-          })}
-        </div>
-        <p className="disclaimer-note" data-reveal>Des domaines complémentaires au service de la visibilité des acteurs du droit.</p>
-      </section>
-
-      <section id="vision" className="vision-section content-section">
-        <div className="vision-backdrop" aria-hidden="true"><span>VISION</span></div>
-        <div className="vision-content">
-          <Eyebrow number="04 / 09">CAP & PERSPECTIVES</Eyebrow>
-          <h2 data-reveal>{vision.titre}</h2>
-          <p className="vision-statement" data-reveal>{cleanText(vision.texte)}</p>
-          <div className="vision-pillars">
-            <div data-reveal><span>01</span><Globe2 /><h3>Rendre visible</h3><p>Donner davantage de visibilité aux activités et aux prises de parole.</p></div>
-            <div data-reveal><span>02</span><Layers3 /><h3>Créer du lien</h3><p>Faire dialoguer les expertises juridiques et les publics qu’elles concernent.</p></div>
-            <div data-reveal><span>03</span><Sparkles /><h3>Faire évoluer</h3><p>Construire une démarche de communication appelée à se préciser avec chaque partenaire.</p></div>
-          </div>
-          <p className="disclaimer-note">Axes éditoriaux proposés — les ambitions opérationnelles restent à préciser.</p>
+      <section id="domaines" className="cinema-section domains">
+        <div className="content-width">
+          <div className="section-heading"><div><Kicker n="03 / 09">NOS DOMAINES D'INTERVENTION</Kicker><h2 data-reveal>Des idées.<br/><em>Des formes. De l'impact.</em></h2></div><p data-reveal>Quatre champs d'action complémentaires pour faire émerger les voix, les idées et les initiatives du monde juridique.</p></div>
+          <div className="domain-cinema-grid">{domains.map((d,i)=>{const Icon=d.icon;return <article className="domain-cinema-card" key={d.title} data-reveal><Photo src={d.image} alt={d.title}/><div className="domain-card-content"><div className="domain-card-meta"><span>0{i+1}</span><Icon/></div><h3>{d.title}</h3><p>{d.detail}</p><span className="card-underline">EXPLORER <ArrowUpRight/></span></div></article>})}</div>
         </div>
       </section>
 
-      <section id="pourquoi" className="why-section content-section">
-        <SectionIntro number="05 / 09" eyebrow="L’INTÉRÊT DU PARTENARIAT" title={why.titre} text="Une collaboration se construit autour de vos priorités, de vos contraintes et de vos objectifs." />
-        <div className="why-list">
-          {(why.liste || []).map((item, i) => <article className="why-row" key={item} data-reveal>
-            <span className="why-number">0{i + 1}</span><h3>{item}</h3><ArrowUpRight size={22} />
-          </article>)}
-        </div>
-        <div className="why-bottomline" data-reveal><Scale /><span>UNE COLLABORATION PENSÉE AUTOUR DES ENJEUX DU DROIT</span></div>
-      </section>
-
-      <section id="offre" className="offer-section content-section">
-        <SectionIntro number="06 / 09" eyebrow="NOTRE MÉTHODE" title={offer.titre} text="Un cadre de travail lisible, construit avec vous et ajusté à vos besoins." />
-        <div className="offer-steps">
-          {(offer.liste || []).map((item, i) => <article className="offer-step" key={item} data-reveal>
-            <div className="step-marker"><span>0{i + 1}</span><i /></div>
-            <div><h3>{item}</h3><p>{['Comprendre votre structure, vos attentes et vos priorités.','Définir ensemble un périmètre de collaboration adapté.','Lancer les actions retenues après accord sur leur contenu.','Faire le point et ajuster la collaboration si nécessaire.'][i] || 'Une étape définie avec vous.'}</p></div>
-          </article>)}
-        </div>
-        <div className="offer-note" data-reveal><Clock3 /><p>Le contenu, le calendrier et les conditions du partenariat sont définis après échange.</p></div>
-      </section>
-
-      <section id="personnaliser" className="customize-section content-section">
-        <div className="customize-heading">
-          <Eyebrow number="07 / 09">CONSTRUISONS ENSEMBLE</Eyebrow>
-          <h2 data-reveal>{customize.titre}</h2>
-          <p data-reveal>{cleanText(customize.texte)}</p>
-        </div>
-        <div className="builder-panel" data-reveal>
-          <div className="builder-header"><span>CONFIGURATEUR DE PARTENARIAT</span><span>ÉTAPE 01 — 03</span></div>
-          <div className="builder-block">
-            <p className="builder-label">01 — LES SERVICES QUI VOUS INTÉRESSENT</p>
-            <div className="service-options">
-              {domainItems.map(item => <button key={item.number} className={`service-option ${selectedServices.includes(item.title) ? 'selected' : ''}`} onClick={() => toggleService(item.title)} aria-pressed={selectedServices.includes(item.title)}>
-                <span className="service-check">{selectedServices.includes(item.title) && <Check size={15} />}</span><span>{item.title}</span>
-              </button>)}
-            </div>
-          </div>
-          <div className="builder-block builder-selects">
-            <label><span className="builder-label">02 — RYTHME SOUHAITÉ</span><span className="select-wrap"><select value={frequency} onChange={e => {setFrequency(e.target.value);setSummaryVisible(false)}}>
-              <option>À définir ensemble</option><option>Ponctuel</option><option>Mensuel</option><option>Hebdomadaire</option><option>Selon les événements</option>
-            </select><ChevronDown size={16} /></span></label>
-            <label><span className="builder-label">03 — DURÉE ENVISAGÉE</span><span className="select-wrap"><select value={duration} onChange={e => {setDuration(e.target.value);setSummaryVisible(false)}}>
-              <option>À définir ensemble</option><option>Une action ponctuelle</option><option>3 mois</option><option>6 mois</option><option>12 mois</option>
-            </select><ChevronDown size={16} /></span></label>
-          </div>
-          <button className="builder-submit" onClick={() => setSummaryVisible(v => !v)}>
-            <span>{summaryVisible ? 'Masquer le récapitulatif' : 'Voir mon récapitulatif'}</span><ArrowRight size={18} />
-          </button>
-          {summaryVisible && <div className="summary-panel">
-            <div><span className="builder-label">VOTRE PREMIÈRE BASE DE DISCUSSION</span><p>{summary}</p></div>
-            <button className="copy-summary" onClick={copySummary}><Copy size={16} />{copied ? 'Copié' : 'Copier le récapitulatif'}</button>
-          </div>}
-          <p className="builder-footnote">Cette configuration est indicative. Elle ne constitue ni un devis, ni un engagement contractuel.</p>
+      <section id="vision" className="cinema-section vision">
+        <Photo src={images.vision} alt="Ciel nocturne profond au-dessus d'un paysage" className="vision-photo"/>
+        <div className="vision-overlay"/>
+        <div className="content-width vision-inner"><Kicker n="04 / 09">NOTRE VISION & NOS AMBITIONS</Kicker><h2 data-reveal>Faire émerger<br/>la <em>visibilité.</em></h2><p className="vision-lead" data-reveal>{clean(vision.texte)}</p>
+          <div className="vision-triad">{[['01','Rendre visible','Donner de l’écho au travail et aux initiatives des structures juridiques.'],['02','Créer du lien','Faire dialoguer les expertises, les institutions et leurs publics.'],['03','Faire évoluer','Explorer de nouveaux formats et de nouvelles manières de communiquer.']].map(([n,t,d])=><div key={n} data-reveal><span>{n}</span><h3>{t}</h3><p>{d}</p></div>)}</div>
         </div>
       </section>
 
-      <section id="partenaires" className="partners-section content-section">
-        <div className="partners-inner">
-          <Eyebrow number="08 / 09">ÉCOSYSTÈME & COLLABORATIONS</Eyebrow>
-          <h2 data-reveal>{partners.titre}</h2>
-          <div className="partners-empty" data-reveal><div className="partner-emblem"><Globe2 /></div><p>Cette rubrique sera complétée ultérieurement.</p><span>RUBRIQUE EN COURS DE CONSTRUCTION</span></div>
+      <section id="pourquoi" className="cinema-section why">
+        <Photo src={images.why} alt="Paysage vaste et lumineux, horizon ouvert" className="why-photo"/>
+        <div className="why-overlay"/>
+        <div className="content-width why-inner"><Kicker n="05 / 09">POURQUOI DEVENIR PARTENAIRE ?</Kicker><h2 data-reveal>Une autre<br/>manière de <em>penser.</em></h2><p className="why-intro" data-reveal>Une collaboration fondée sur trois forces complémentaires.</p>
+          <div className="why-points">{(why.liste||[]).map((item,i)=><div key={item} data-reveal><span>0{i+1}</span><h3>{item}</h3><ArrowUpRight/></div>)}</div>
         </div>
       </section>
 
-      <section id="contact" className="contact-section content-section">
-        <div className="contact-orbit" aria-hidden="true" />
-        <div className="contact-content">
-          <Eyebrow number="09 / 09">PRENONS CONTACT</Eyebrow>
-          <h2 data-reveal>{contact.titre}<span>.</span></h2>
-          <p data-reveal>{cleanText(contact.texte)}</p>
-          <div className="contact-card" data-reveal>
-            <Mail /><div><span>ÉCRIVEZ-NOUS</span><strong><a href={`mailto:${contact.email}`}>{contact.email}</a></strong></div>
-          </div>
-          <div className="contact-card" data-reveal>
-            <MapPin /><div><span>NOUS SITUER</span><strong>{contact.localisation}</strong></div>
-          </div>
-          <button className="primary-action contact-back" onClick={() => goTo('accueil')}>Revenir au début <ArrowUpRight size={18} /></button>
+      <section id="offre" className="cinema-section offer">
+        <Photo src={images.offer} alt="Espace de travail contemporain et lumineux" className="offer-photo"/>
+        <div className="offer-overlay"/>
+        <div className="content-width offer-inner"><Kicker n="06 / 09">NOTRE OFFRE DE PARTENARIAT</Kicker><h2 data-reveal>Du premier échange<br/>à la <em>réalisation.</em></h2><div className="offer-timeline">{(offer.liste||[]).map((item,i)=><article key={item} data-reveal><span>0{i+1}</span><div><h3>{item}</h3><p>{['Échanger sur votre structure, vos besoins et vos priorités.','Construire un périmètre de collaboration adapté.','Produire les contenus et actions après votre validation.','Faire le point ensemble et ajuster si nécessaire.'][i]}</p></div></article>)}</div><p className="offer-foot">Le contenu, le calendrier et les conditions sont définis après échange.</p></div>
+      </section>
+
+      <section id="personnaliser" className="cinema-section customize">
+        <div className="customize-backdrop"><Photo src={images.digital} alt="Création numérique et outils de communication"/></div>
+        <div className="content-width customize-layout"><div className="customize-intro"><Kicker n="07 / 09">CONSTRUISONS ENSEMBLE</Kicker><h2 data-reveal>Votre projet.<br/><em>Votre formule.</em></h2><p data-reveal>{clean(customize.texte)} Personnalisez une première base de discussion.</p></div>
+          <div className="configurator" data-reveal><div className="config-head"><span>CONFIGURATEUR DE PARTENARIAT</span><span>07 / 09</span></div><div className="config-section"><label>01 — SERVICES SOUHAITÉS</label><div className="service-list">{domains.map(d=><button key={d.title} className={services.includes(d.title)?'chosen':''} onClick={()=>toggle(d.title)}><i>{services.includes(d.title)&&<Check/>}</i>{d.title}</button>)}</div></div><div className="config-selects"><label>02 — RYTHME<select value={frequency} onChange={e=>{setFrequency(e.target.value);setSummaryVisible(false)}}>{['À définir ensemble','Ponctuel','Mensuel','Hebdomadaire','Selon les événements'].map(x=><option key={x}>{x}</option>)}</select><ChevronDown/></label><label>03 — DURÉE<select value={duration} onChange={e=>{setDuration(e.target.value);setSummaryVisible(false)}}>{['À définir ensemble','Une action ponctuelle','3 mois','6 mois','12 mois'].map(x=><option key={x}>{x}</option>)}</select><ChevronDown/></label></div><button className="config-submit" onClick={()=>setSummaryVisible(v=>!v)}>{summaryVisible?'Masquer le récapitulatif':'Composer mon récapitulatif'}<ArrowRight/></button>{summaryVisible&&<div className="config-summary"><p>{summary}</p><button onClick={copy}><Copy/>{copied?'Copié':'Copier'}</button></div>}<small>Configuration indicative, sans devis ni engagement contractuel.</small></div>
         </div>
-        <footer className="site-footer"><a href="#accueil" className="footer-brand">IUS PRIV<span>.</span></a><span>LE MÉDIA JURIDIQUE</span><span>© {new Date().getFullYear()} IUS PRIV.</span></footer>
+      </section>
+
+      <section id="partenaires" className="cinema-section partners">
+        <div className="content-width partners-inner"><Kicker n="08 / 09">ÉCOSYSTÈME & COLLABORATIONS</Kicker><h2 data-reveal>Les rencontres<br/>qui <em>comptent.</em></h2><div className="partners-placeholder" data-reveal><span>08</span><p>Cette rubrique sera complétée ultérieurement.</p><small>PARTENAIRES & COLLABORATIONS</small></div></div>
+      </section>
+
+      <section id="contact" className="cinema-section contact">
+        <Photo src={images.contact} alt="Horizon nocturne et lumière douce" className="contact-photo"/><div className="contact-overlay"/>
+        <div className="content-width contact-inner"><Kicker n="09 / 09">OUVRONS LE DIALOGUE</Kicker><h2 data-reveal>Une idée<br/>à <em>partager ?</em></h2><p data-reveal>Faisons connaissance et imaginons la suite.</p><a className="contact-mail" href={'mailto:'+contact.email}><Mail/><span><small>ÉCRIVEZ-NOUS</small>{contact.email}</span><ArrowUpRight/></a><div className="contact-location"><MapPin/> {contact.localisation}</div></div>
+        <footer className="footer"><a href="#accueil">IUS PRIV<span>.</span></a><span>LE MÉDIA DU DROIT</span><span>© {new Date().getFullYear()} IUS PRIV.</span></footer>
       </section>
     </main>
-
-    <div className="section-indicator" aria-label={`Section ${activeSection + 1} sur 9`}>
-      <span>0{activeSection + 1}</span><i /><span>09</span>
-    </div>
-  </>
+    <div className="section-counter"><span>0{active+1}</span><i/><span>09</span></div>
+  </div>
 }
