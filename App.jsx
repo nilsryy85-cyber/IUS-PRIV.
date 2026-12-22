@@ -3,7 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import {
   ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays,
-  Check, ChevronDown, Clock3, FileText, Globe2, Mail, Menu, PenTool,
+  Check, ChevronDown, Clock3, FileText, Globe2, Mail, MapPin, Menu, PenTool,
   Share2, Sparkles, X, Scale, Send, Copy, Layers3
 } from 'lucide-react'
 import Scene from './Scene.jsx'
@@ -14,8 +14,8 @@ gsap.registerPlugin(ScrollTrigger)
 const domainItems = [
   { number: '01', title: 'Stratégie éditoriale', detail: 'Structurer les prises de parole et donner une direction claire aux contenus.', icon: PenTool },
   { number: '02', title: 'Création de contenus', detail: 'Concevoir des contenus adaptés aux sujets, aux publics et aux objectifs.', icon: FileText },
-  { number: '03', title: 'Réseaux sociaux', detail: 'Organiser une présence cohérente et régulière sur les plateformes sociales.', icon: Share2 },
-  { number: '04', title: 'Visibilité des événements', detail: 'Mettre en lumière les événements et les temps forts des acteurs du droit.', icon: CalendarDays },
+  { number: '03', title: 'Communication digitale et réseaux sociaux', detail: 'Organiser une présence cohérente et régulière sur les plateformes numériques et sociales.', icon: Share2 },
+  { number: '04', title: 'Couverture médiatique des événements', detail: 'Mettre en lumière les événements et les temps forts des acteurs du droit.', icon: CalendarDays },
 ]
 
 const reveal = '[data-reveal]'
@@ -312,7 +312,10 @@ export default function App() {
           <h2 data-reveal>{contact.titre}<span>.</span></h2>
           <p data-reveal>{cleanText(contact.texte)}</p>
           <div className="contact-card" data-reveal>
-            <Mail /><div><span>ÉCRIVEZ-NOUS</span><strong>Coordonnées à compléter</strong></div>
+            <Mail /><div><span>ÉCRIVEZ-NOUS</span><strong><a href={`mailto:${contact.email}`}>{contact.email}</a></strong></div>
+          </div>
+          <div className="contact-card" data-reveal>
+            <MapPin /><div><span>NOUS SITUER</span><strong>{contact.localisation}</strong></div>
           </div>
           <button className="primary-action contact-back" onClick={() => goTo('accueil')}>Revenir au début <ArrowUpRight size={18} /></button>
         </div>
