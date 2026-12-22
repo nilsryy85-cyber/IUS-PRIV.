@@ -223,7 +223,7 @@ export default function App() {
             </article>
           })}
         </div>
-        <p className="disclaimer-note" data-reveal>Domaines de travail présentés à titre indicatif, à confirmer selon le périmètre réel de l’offre.</p>
+        <p className="disclaimer-note" data-reveal>Des domaines complémentaires au service de la visibilité des acteurs du droit.</p>
       </section>
 
       <section id="vision" className="vision-section content-section">
@@ -233,7 +233,7 @@ export default function App() {
           <h2 data-reveal>{vision.titre}</h2>
           <p className="vision-statement" data-reveal>{cleanText(vision.texte)}</p>
           <div className="vision-pillars">
-            <div data-reveal><span>01</span><Globe2 /><h3>Rendre visible</h3><p>Donner davantage de lisibilité aux activités et aux prises de parole.</p></div>
+            <div data-reveal><span>01</span><Globe2 /><h3>Rendre visible</h3><p>Donner davantage de visibilité aux activités et aux prises de parole.</p></div>
             <div data-reveal><span>02</span><Layers3 /><h3>Créer du lien</h3><p>Faire dialoguer les expertises juridiques et les publics qu’elles concernent.</p></div>
             <div data-reveal><span>03</span><Sparkles /><h3>Faire évoluer</h3><p>Construire une démarche de communication appelée à se préciser avec chaque partenaire.</p></div>
           </div>
@@ -301,7 +301,7 @@ export default function App() {
         <div className="partners-inner">
           <Eyebrow number="08 / 09">ÉCOSYSTÈME & COLLABORATIONS</Eyebrow>
           <h2 data-reveal>{partners.titre}</h2>
-          <div className="partners-empty" data-reveal><div className="partner-emblem"><Globe2 /></div><p>Les références et logos des partenaires seront présentés ici après confirmation et accord de publication.</p><span>ESPACE RÉSERVÉ AUX COLLABORATIONS VALIDÉES</span></div>
+          <div className="partners-empty" data-reveal><div className="partner-emblem"><Globe2 /></div><p>Cette rubrique sera complétée ultérieurement.</p><span>RUBRIQUE EN COURS DE CONSTRUCTION</span></div>
         </div>
       </section>
 
