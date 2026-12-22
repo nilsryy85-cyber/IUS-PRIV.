@@ -27,7 +27,7 @@ const domains = [
 ]
 const clean = (s='') => s.startsWith('[') ? '' : s.replace(/\s*\[[^\]]*\]/g,'').trim()
 function Kicker({ n, children }) { return <div className="kicker"><span>{n}</span><i />{children}</div> }
-function Photo({ src, alt='', className='' }) { return <div className={'photo-frame '+className}><img src={src} alt={alt} loading="lazy" /><span className="photo-shade" /></div> }
+function Photo({ src, alt='', className='' }) { return <div className={'photo-frame '+className}><img src={src} alt={alt} loading={className.includes('hero-image') ? 'eager' : 'lazy'} fetchPriority={className.includes('hero-image') ? 'high' : 'auto'} /><span className="photo-shade" /></div> }
 
 export default function App() {
   const [hero, about, domainSection, vision, why, offer, customize, partners, contact] = sections
@@ -48,7 +48,7 @@ export default function App() {
       gsap.utils.toArray('.cinema-section').forEach((section,index)=>{
         ScrollTrigger.create({trigger:section,start:'top center',end:'bottom center',onEnter:()=>setActive(index),onEnterBack:()=>setActive(index)})
         const image=section.querySelector('.photo-frame img')
-        if(image && !reduce) gsap.fromTo(image,{scale:1.16,yPercent:-4},{scale:1,yPercent:4,ease:'none',scrollTrigger:{trigger:section,start:'top bottom',end:'bottom top',scrub:1}})
+        if(image && !reduce) gsap.fromTo(image,{scale:1.14,yPercent:-4,opacity:.62},{scale:1,yPercent:4,opacity:1,ease:'none',scrollTrigger:{trigger:section,start:'top bottom',end:'bottom top',scrub:1}})
         if(!reduce) gsap.fromTo(section.querySelectorAll('[data-reveal]'),{y:45,autoAlpha:0},{y:0,autoAlpha:1,duration:1,stagger:.1,ease:'power3.out',scrollTrigger:{trigger:section,start:'top 72%',once:true}})
       })
       if(!reduce) gsap.to('.hero-image img',{scale:1.08,ease:'none',scrollTrigger:{trigger:'#accueil',start:'top top',end:'bottom top',scrub:1}})
