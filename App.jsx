@@ -184,7 +184,7 @@ export default function App() {
         </div>
         <div ref={heroRef} className="hero-content">
           <Eyebrow number="01 / 09">LE DROIT · LA COMMUNICATION · L’INFLUENCE</Eyebrow>
-          <h1>{hero.titre.replace(/\\.$/, '')}<span className="hero-period">.</span></h1>
+          <h1>{hero.titre.replace(/\.$/, '')}<span className="hero-period">.</span></h1>
           <p className="hero-lead">{cleanText(hero.texte)}</p>
           <button className="primary-action" onClick={startTour}>
             <span>Commencer la visite</span><ArrowDownRight size={19} />
