@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowDownRight, ArrowUpRight, CalendarDays, FileText, Menu, PenTool, Share2, X, Mail } from 'lucide-react'
+import {
+  ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays,
+  Check, ChevronDown, Clock3, FileText, Globe2, Mail, Menu, PenTool,
+  Share2, Sparkles, X, Scale, Send, Copy, Layers3
+} from 'lucide-react'
 import Scene from './Scene.jsx'
 import { sections } from './content.js'
 
@@ -14,214 +18,310 @@ const domainItems = [
   { number: '04', title: 'Visibilité des événements', detail: 'Mettre en lumière les événements et les temps forts des acteurs du droit.', icon: CalendarDays },
 ]
 
+const reveal = '[data-reveal]'
+const cleanText = (value = '') => value.startsWith('[') ? '' : value.replace(/\s*\[[^\]]*\]/g, '').trim()
+
+function Eyebrow({ children, number }) {
+  return <p className="eyebrow"><span>{number}</span>{children}</p>
+}
+
+function SectionIntro({ number, eyebrow, title, text }) {
+  return <div className="section-intro">
+    <Eyebrow number={number}>{eyebrow}</Eyebrow>
+    <h2 data-reveal>{title}</h2>
+    {text && <p data-reveal>{text}</p>}
+  </div>
+}
+
 export default function App() {
-  const progress = useRef(0)
-  const heroRef = useRef(null)
-  const aboutRef = useRef(null)
-  const domainsRef = useRef(null)
+  const progress = useRef({ current: 0 })
   const transitionRef = useRef(null)
-  const [ouvert, setOuvert] = useState(false)
-  const [visiteCommencee, setVisiteCommencee] = useState(false)
+  const heroRef = useRef(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [tourStarted, setTourStarted] = useState(false)
+  const [selectedServices, setSelectedServices] = useState(['Stratégie éditoriale', 'Création de contenus'])
+  const [frequency, setFrequency] = useState('À définir ensemble')
+  const [duration, setDuration] = useState('À définir ensemble')
+  const [summaryVisible, setSummaryVisible] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [activeSection, setActiveSection] = useState(0)
+
+  const summary = useMemo(() => [
+    'PROJET DE PARTENARIAT — IUS PRIV.',
+    '',
+    'Services souhaités : ' + (selectedServices.length ? selectedServices.join(', ') : 'À définir'),
+    'Rythme : ' + frequency,
+    'Durée : ' + duration,
+    '',
+    'Ces éléments constituent une première base de discussion, sans engagement.'
+  ].join('\n'), [selectedServices, frequency, duration])
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const triggers = []
+    const animations = []
 
     const progressTrigger = ScrollTrigger.create({
-      start: 0,
-      end: 'max',
-      onUpdate: (s) => { progress.current = s.progress },
+      start: 0, end: 'max',
+      onUpdate: self => { progress.current.current = self.progress },
+    })
+    triggers.push(progressTrigger)
+
+    sections.forEach((section, index) => {
+      const node = document.getElementById(section.id)
+      if (!node) return
+      const activeTrigger = ScrollTrigger.create({
+        trigger: node, start: 'top center', end: 'bottom center',
+        onEnter: () => setActiveSection(index),
+        onEnterBack: () => setActiveSection(index),
+      })
+      triggers.push(activeTrigger)
+      if (!reduce) {
+        const items = node.querySelectorAll(reveal)
+        if (items.length) {
+          const tween = gsap.fromTo(items,
+            { y: 48, autoAlpha: 0, filter: 'blur(5px)' },
+            { y: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 1,
+              stagger: 0.11, ease: 'power3.out',
+              scrollTrigger: { trigger: node, start: 'top 72%', once: true } }
+          )
+          animations.push(tween)
+          if (tween.scrollTrigger) triggers.push(tween.scrollTrigger)
+        }
+      }
     })
 
-    const createReveal = (container, selector, options = {}) => {
-      const items = container.current?.querySelectorAll(selector)
-      if (!items?.length) return null
-      return gsap.fromTo(items,
-        { y: options.y ?? 55, autoAlpha: 0 },
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: options.duration ?? 1,
-          stagger: options.stagger ?? 0.16,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: container.current,
-            start: options.start ?? 'top 72%',
-            once: true,
-          },
-        },
-      )
+    if (!reduce) {
+      gsap.to('.hero-ambient', {
+        yPercent: 18, ease: 'none',
+        scrollTrigger: { trigger: '#accueil', start: 'top top', end: 'bottom top', scrub: true }
+      })
+      const heroParallax = ScrollTrigger.getAll().find(t => t.vars.trigger === '#accueil')
+      if (heroParallax) triggers.push(heroParallax)
     }
 
-    const aboutAnimation = createReveal(aboutRef, '[data-about-reveal]')
-    const domainsAnimation = createReveal(domainsRef, '[data-domain-reveal]', {
-      y: 65, duration: 0.9, stagger: 0.13, start: 'top 68%',
-    })
-
     return () => {
-      progressTrigger.kill()
-      for (const animation of [aboutAnimation, domainsAnimation]) {
-        animation?.scrollTrigger?.kill()
-        animation?.kill()
-      }
+      animations.forEach(a => a.kill())
+      triggers.forEach(t => t.kill())
+      gsap.killTweensOf('.hero-ambient')
     }
   }, [])
 
-  const lancerVisite = () => {
-    if (visiteCommencee) return
-    setVisiteCommencee(true)
-
-    const destination = document.getElementById(sections[1]?.id)
-    const transition = transitionRef.current
-
-    if (!destination || !transition) return
-
+  const startTour = () => {
+    if (tourStarted) return
+    setTourStarted(true)
+    const target = document.getElementById('qui')
+    const curtain = transitionRef.current
+    if (!target || !curtain) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      destination.scrollIntoView({ behavior: 'auto' })
+      target.scrollIntoView()
       return
     }
-
     gsap.timeline({
       onComplete: () => {
-        destination.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        gsap.to(transition, {
-          autoAlpha: 0,
-          duration: 0.8,
-          delay: 0.35,
-          ease: 'power2.out',
-          onComplete: () => gsap.set(transition, { clearProps: 'all' }),
-        })
-      },
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        gsap.to(curtain, { autoAlpha: 0, duration: .8, delay: .4,
+          onComplete: () => gsap.set(curtain, { clearProps: 'all' }) })
+      }
     })
-      .set(transition, { autoAlpha: 1, clipPath: 'circle(0% at 50% 50%)' })
-      .to(transition, {
-        clipPath: 'circle(150% at 50% 50%)',
-        duration: 0.95,
-        ease: 'power3.inOut',
-      })
-      .to(heroRef.current, {
-        y: -28,
-        scale: 0.96,
-        autoAlpha: 0,
-        duration: 0.7,
-        ease: 'power2.inOut',
-      }, 0)
+      .set(curtain, { autoAlpha: 1, clipPath: 'circle(0% at 50% 50%)' })
+      .to(curtain, { clipPath: 'circle(150% at 50% 50%)', duration: 1, ease: 'power3.inOut' })
+      .to(heroRef.current, { y: -35, autoAlpha: 0, scale: .96, duration: .65 }, 0)
   }
 
-  return (
-    <>
-      <div className="fixed inset-0" aria-hidden="true"><Scene progress={progress} /></div>
+  const toggleService = name => {
+    setSelectedServices(current => current.includes(name)
+      ? current.filter(item => item !== name) : [...current, name])
+    setSummaryVisible(false)
+  }
 
-      <div ref={transitionRef} className="visit-transition" aria-hidden="true">
-        <span>LE VOYAGE COMMENCE</span>
-      </div>
+  const copySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(summary)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2200)
+    } catch {
+      setCopied(false)
+    }
+  }
 
-      <header className="fixed inset-x-0 top-0 z-20 flex justify-between p-4">
-        <a href="#accueil" className="font-bold tracking-[0.2em]">IUS PRIV.</a>
-        <button onClick={() => setOuvert(!ouvert)} aria-label="Menu" aria-expanded={ouvert}>
-          {ouvert ? <X /> : <Menu />}
-        </button>
-      </header>
+  const goTo = id => {
+    setMenuOpen(false)
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+  }
 
-      {ouvert && (
-        <nav className="fixed right-0 top-14 z-20 flex flex-col gap-3 bg-[#14224a] p-6">
-          {sections.map((s) => (
-            <a key={s.id} href={'#' + s.id} onClick={() => setOuvert(false)}>
-              {s.menu || s.titre}
-            </a>
-          ))}
-        </nav>
-      )}
+  const [hero, about, domains, vision, why, offer, customize, partners, contact] = sections
 
-      <main className="relative z-10">
-        {sections.map((s, i) => (
-          <section
-            key={s.id}
-            id={s.id}
-            ref={i === 1 ? aboutRef : i === 2 ? domainsRef : null}
-            className={`flex min-h-screen items-end p-6 md:items-center md:p-16 ${i % 2 ? 'justify-end' : ''} ${i === 1 ? 'about-section' : ''} ${i === 2 ? 'domains-section' : ''}`}
-          >
-            {i === 1 ? (
-              <div className="about-layout">
-                <div className="about-visual" aria-hidden="true">
-                  <div className="about-orbit about-orbit-one" />
-                  <div className="about-orbit about-orbit-two" />
-                  <div className="about-monogram">I<span>.</span>P</div>
-                  <div className="about-visual-caption">DROIT · MÉDIAS · STRATÉGIE</div>
-                  <div className="about-index">01 / 09</div>
-                </div>
-                <div className="about-copy">
-                  <p className="about-eyebrow" data-about-reveal>À PROPOS DE NOUS</p>
-                  <h2 data-about-reveal>{s.titre}</h2>
-                  {s.texte && <p className="about-description" data-about-reveal>{s.texte}</p>}
-                  <div className="about-rule" data-about-reveal />
-                  <p className="about-signature" data-about-reveal>IUS PRIV. <span>—</span> Une voix au service du droit.</p>
-                </div>
-              </div>
-            ) : i === 2 ? (
-              <div className="domains-layout">
-                <div className="domains-heading">
-                  <p className="domains-eyebrow" data-domain-reveal>NOS EXPERTISES</p>
-                  <h2 data-domain-reveal>{s.titre}</h2>
-                  <p className="domains-intro" data-domain-reveal>
-                    Des leviers complémentaires pour construire une communication claire, cohérente et visible.
-                  </p>
-                </div>
-                <div className="domains-grid">
-                  {domainItems.map((item) => {
-                    const Icon = item.icon
-                    return (
-                      <article className="domain-card" key={item.number} data-domain-reveal>
-                        <div className="domain-card-top">
-                          <span className="domain-number">{item.number}</span>
-                          <Icon size={25} strokeWidth={1.35} aria-hidden="true" />
-                        </div>
-                        <h3>{item.title}</h3>
-                        <p>{item.detail}</p>
-                        <span className="domain-card-line" />
-                        <ArrowUpRight className="domain-card-arrow" size={20} aria-hidden="true" />
-                      </article>
-                    )
-                  })}
-                </div>
-                <div className="domains-footer" data-domain-reveal>
-                  <span>UNE APPROCHE TRANSVERSALE</span>
-                  <span>03 — 09</span>
-                </div>
-              </div>
-            ) : (
-              <div
-                ref={i === 0 ? heroRef : null}
-                className={i === 0 ? 'hero-panel max-w-xl' : 'max-w-md bg-[#0d142b]/80 p-6'}
-              >
-                {i === 0 ? (
-                  <>
-                    <p className="hero-kicker">LE DROIT • LA COMMUNICATION • L’INFLUENCE</p>
-                    <h1 className="hero-title">{s.titre}</h1>
-                    {s.texte && <p className="hero-description">{s.texte}</p>}
-                    {!visiteCommencee && (
-                      <button className="start-tour" onClick={lancerVisite}>
-                        <span>Commencer la visite</span>
-                        <ArrowDownRight size={20} aria-hidden="true" />
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <h2 className="text-3xl">{s.titre}</h2>
-                    {s.texte && <p className="mt-4 text-lg">{s.texte}</p>}
-                    {s.liste && (
-                      <ul className="mt-4 list-disc space-y-2 pl-5">
-                        {s.liste.map((l) => <li key={l}>{l}</li>)}
-                      </ul>
-                    )}
-                    {s.email && <p className="mt-4 flex gap-2"><Mail aria-hidden="true" />{s.email}</p>}
-                  </>
-                )}
-              </div>
-            )}
-          </section>
-        ))}
-      </main>
-    </>
-  )
+  return <>
+    <div className="scene-backdrop" aria-hidden="true"><Scene progress={progress.current} /></div>
+    <div className="ambient-grain" aria-hidden="true" />
+    <div className="reading-progress" style={{ transform: 'scaleX(var(--scroll-progress, 0))' }} aria-hidden="true" />
+    <div ref={transitionRef} className="visit-transition" aria-hidden="true"><span>LE VOYAGE COMMENCE</span></div>
+
+    <header className="site-header">
+      <a href="#accueil" className="brand-mark" onClick={() => setMenuOpen(false)}>
+        <span className="brand-symbol">I<span>.</span>P</span>
+        <span className="brand-name">IUS PRIV.<small>LE MÉDIA JURIDIQUE</small></span>
+      </a>
+      <button className="menu-toggle" onClick={() => setMenuOpen(v => !v)} aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen}>
+        {menuOpen ? <X /> : <Menu />}<span>{menuOpen ? 'FERMER' : 'MENU'}</span>
+      </button>
+    </header>
+
+    <div className={`menu-overlay ${menuOpen ? 'is-open' : ''}`} aria-hidden={!menuOpen}>
+      <nav className="menu-content">
+        {sections.map((s, i) => <button key={s.id} onClick={() => goTo(s.id)}>
+          <span>0{i + 1}</span>{s.menu || s.titre}<ArrowUpRight size={18} />
+        </button>)}
+      </nav>
+      <p className="menu-foot">IUS PRIV. — LE DROIT, AUTREMENT VISIBLE.</p>
+    </div>
+
+    <main>
+      <section id="accueil" className="hero-section">
+        <div className="hero-ambient" aria-hidden="true">
+          <div className="hero-halo" /><div className="hero-orbit orbit-a" /><div className="hero-orbit orbit-b" />
+        </div>
+        <div ref={heroRef} className="hero-content">
+          <Eyebrow number="01 / 09">LE DROIT · LA COMMUNICATION · L’INFLUENCE</Eyebrow>
+          <h1>{hero.titre}<span className="hero-period">.</span></h1>
+          <p className="hero-lead">{cleanText(hero.texte)}</p>
+          <button className="primary-action" onClick={startTour}>
+            <span>Commencer la visite</span><ArrowDownRight size={19} />
+          </button>
+        </div>
+        <div className="hero-side-note">UNE NOUVELLE PERSPECTIVE<br />SUR LA COMMUNICATION JURIDIQUE</div>
+        <div className="hero-bottom"><span>FAITES DÉFILER POUR EXPLORER</span><div className="scroll-line"><i /></div><span>01 — 09</span></div>
+      </section>
+
+      <section id="qui" className="about-section content-section">
+        <div className="about-layout">
+          <div className="about-visual" data-reveal>
+            <div className="about-glow" /><div className="about-orbit about-orbit-one" /><div className="about-orbit about-orbit-two" />
+            <div className="about-monogram">I<span>.</span>P</div>
+            <div className="about-visual-caption">DROIT · MÉDIAS · STRATÉGIE</div><div className="about-index">02 / 09</div>
+          </div>
+          <div className="about-copy">
+            <Eyebrow number="02 / 09">À PROPOS DE NOUS</Eyebrow>
+            <h2 data-reveal>{about.titre}</h2>
+            <p className="large-copy" data-reveal>{cleanText(about.texte)}</p>
+            <div className="gold-rule" data-reveal />
+            <p className="signature" data-reveal>IUS PRIV. <span>—</span> Le média juridique.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="domaines" className="domains-section content-section">
+        <SectionIntro number="03 / 09" eyebrow="NOS EXPERTISES" title={domains.titre} text="Des leviers complémentaires pour construire une communication claire, cohérente et visible." />
+        <div className="domain-grid">
+          {domainItems.map(item => {
+            const Icon = item.icon
+            return <article className="domain-card" key={item.number} data-reveal>
+              <div className="card-topline"><span>{item.number}</span><Icon size={24} strokeWidth={1.3} /></div>
+              <h3>{item.title}</h3><p>{item.detail}</p>
+              <div className="card-bottom"><span>EXPLORER LE DOMAINE</span><ArrowUpRight size={18} /></div>
+            </article>
+          })}
+        </div>
+        <p className="disclaimer-note" data-reveal>Domaines de travail présentés à titre indicatif, à confirmer selon le périmètre réel de l’offre.</p>
+      </section>
+
+      <section id="vision" className="vision-section content-section">
+        <div className="vision-backdrop" aria-hidden="true"><span>VISION</span></div>
+        <div className="vision-content">
+          <Eyebrow number="04 / 09">CAP & PERSPECTIVES</Eyebrow>
+          <h2 data-reveal>{vision.titre}</h2>
+          <p className="vision-statement" data-reveal>{cleanText(vision.texte)}</p>
+          <div className="vision-pillars">
+            <div data-reveal><span>01</span><Globe2 /><h3>Rendre visible</h3><p>Donner davantage de lisibilité aux activités et aux prises de parole.</p></div>
+            <div data-reveal><span>02</span><Layers3 /><h3>Créer du lien</h3><p>Faire dialoguer les expertises juridiques et les publics qu’elles concernent.</p></div>
+            <div data-reveal><span>03</span><Sparkles /><h3>Faire évoluer</h3><p>Construire une démarche de communication appelée à se préciser avec chaque partenaire.</p></div>
+          </div>
+          <p className="disclaimer-note">Axes éditoriaux proposés — les ambitions opérationnelles restent à préciser.</p>
+        </div>
+      </section>
+
+      <section id="pourquoi" className="why-section content-section">
+        <SectionIntro number="05 / 09" eyebrow="L’INTÉRÊT DU PARTENARIAT" title={why.titre} text="Une collaboration se construit autour de vos priorités, de vos contraintes et de vos objectifs." />
+        <div className="why-list">
+          {(why.liste || []).map((item, i) => <article className="why-row" key={item} data-reveal>
+            <span className="why-number">0{i + 1}</span><h3>{item}</h3><ArrowUpRight size={22} />
+          </article>)}
+        </div>
+        <div className="why-bottomline" data-reveal><Scale /><span>UNE COLLABORATION PENSÉE AUTOUR DES ENJEUX DU DROIT</span></div>
+      </section>
+
+      <section id="offre" className="offer-section content-section">
+        <SectionIntro number="06 / 09" eyebrow="NOTRE MÉTHODE" title={offer.titre} text="Un cadre de travail lisible, construit avec vous et ajusté à vos besoins." />
+        <div className="offer-steps">
+          {(offer.liste || []).map((item, i) => <article className="offer-step" key={item} data-reveal>
+            <div className="step-marker"><span>0{i + 1}</span><i /></div>
+            <div><h3>{item}</h3><p>{['Comprendre votre structure, vos attentes et vos priorités.','Définir ensemble un périmètre de collaboration adapté.','Lancer les actions retenues après accord sur leur contenu.','Faire le point et ajuster la collaboration si nécessaire.'][i] || 'Une étape définie avec vous.'}</p></div>
+          </article>)}
+        </div>
+        <div className="offer-note" data-reveal><Clock3 /><p>Le contenu, le calendrier et les conditions du partenariat sont définis après échange.</p></div>
+      </section>
+
+      <section id="personnaliser" className="customize-section content-section">
+        <div className="customize-heading">
+          <Eyebrow number="07 / 09">CONSTRUISONS ENSEMBLE</Eyebrow>
+          <h2 data-reveal>{customize.titre}</h2>
+          <p data-reveal>{cleanText(customize.texte)}</p>
+        </div>
+        <div className="builder-panel" data-reveal>
+          <div className="builder-header"><span>CONFIGURATEUR DE PARTENARIAT</span><span>ÉTAPE 01 — 03</span></div>
+          <div className="builder-block">
+            <p className="builder-label">01 — LES SERVICES QUI VOUS INTÉRESSENT</p>
+            <div className="service-options">
+              {domainItems.map(item => <button key={item.number} className={`service-option ${selectedServices.includes(item.title) ? 'selected' : ''}`} onClick={() => toggleService(item.title)} aria-pressed={selectedServices.includes(item.title)}>
+                <span className="service-check">{selectedServices.includes(item.title) && <Check size={15} />}</span><span>{item.title}</span>
+              </button>)}
+            </div>
+          </div>
+          <div className="builder-block builder-selects">
+            <label><span className="builder-label">02 — RYTHME SOUHAITÉ</span><span className="select-wrap"><select value={frequency} onChange={e => {setFrequency(e.target.value);setSummaryVisible(false)}}>
+              <option>À définir ensemble</option><option>Ponctuel</option><option>Mensuel</option><option>Hebdomadaire</option><option>Selon les événements</option>
+            </select><ChevronDown size={16} /></span></label>
+            <label><span className="builder-label">03 — DURÉE ENVISAGÉE</span><span className="select-wrap"><select value={duration} onChange={e => {setDuration(e.target.value);setSummaryVisible(false)}}>
+              <option>À définir ensemble</option><option>Une action ponctuelle</option><option>3 mois</option><option>6 mois</option><option>12 mois</option>
+            </select><ChevronDown size={16} /></span></label>
+          </div>
+          <button className="builder-submit" onClick={() => setSummaryVisible(v => !v)}>
+            <span>{summaryVisible ? 'Masquer le récapitulatif' : 'Voir mon récapitulatif'}</span><ArrowRight size={18} />
+          </button>
+          {summaryVisible && <div className="summary-panel">
+            <div><span className="builder-label">VOTRE PREMIÈRE BASE DE DISCUSSION</span><p>{summary}</p></div>
+            <button className="copy-summary" onClick={copySummary}><Copy size={16} />{copied ? 'Copié' : 'Copier le récapitulatif'}</button>
+          </div>}
+          <p className="builder-footnote">Cette configuration est indicative. Elle ne constitue ni un devis, ni un engagement contractuel.</p>
+        </div>
+      </section>
+
+      <section id="partenaires" className="partners-section content-section">
+        <div className="partners-inner">
+          <Eyebrow number="08 / 09">ÉCOSYSTÈME & COLLABORATIONS</Eyebrow>
+          <h2 data-reveal>{partners.titre}</h2>
+          <div className="partners-empty" data-reveal><div className="partner-emblem"><Globe2 /></div><p>Les références et logos des partenaires seront présentés ici après confirmation et accord de publication.</p><span>ESPACE RÉSERVÉ AUX COLLABORATIONS VALIDÉES</span></div>
+        </div>
+      </section>
+
+      <section id="contact" className="contact-section content-section">
+        <div className="contact-orbit" aria-hidden="true" />
+        <div className="contact-content">
+          <Eyebrow number="09 / 09">PRENONS CONTACT</Eyebrow>
+          <h2 data-reveal>{contact.titre}<span>.</span></h2>
+          <p data-reveal>{cleanText(contact.texte)}</p>
+          <div className="contact-card" data-reveal>
+            <Mail /><div><span>ÉCRIVEZ-NOUS</span><strong>Coordonnées à compléter</strong></div>
+          </div>
+          <button className="primary-action contact-back" onClick={() => goTo('accueil')}>Revenir au début <ArrowUpRight size={18} /></button>
+        </div>
+        <footer className="site-footer"><a href="#accueil" className="footer-brand">IUS PRIV<span>.</span></a><span>LE MÉDIA JURIDIQUE</span><span>© {new Date().getFullYear()} IUS PRIV.</span></footer>
+      </section>
+    </main>
+
+    <div className="section-indicator" aria-label={`Section ${activeSection + 1} sur 9`}>
+      <span>0{activeSection + 1}</span><i /><span>09</span>
+    </div>
+  </>
 }
