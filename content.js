@@ -7,5 +7,5 @@ export const sections = [
   { id: 'offre', titre: 'Notre offre de partenariat', liste: ['Échange sur vos besoins', 'Proposition adaptée', 'Production après votre validation', 'Bilan et ajustements'] },
   { id: 'personnaliser', titre: 'Personnaliser son partenariat', texte: 'Choisissez les services, le rythme et la durée adaptés à votre structure.' },
   { id: 'partenaires', titre: 'Nos partenaires et collaborations', texte: '[Noms et logos des partenaires, avec leur accord]' },
-  { id: 'contact', titre: 'Contact', texte: 'Parlons de votre communication.', email: '[adresse e-mail à compléter]' },
+  { id: 'contact', titre: 'Contact', texte: 'Parlons de votre communication.', email: 'iuspriv1@gmail.com', localisation: 'Yaoundé, Cameroun' },
 ]
